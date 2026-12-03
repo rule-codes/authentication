@@ -54,10 +54,7 @@ let package = Package(
             url: "https://github.com/rule-codes/ietf-rfc-6749",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/emailaddress-standard",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/email", branch: "main"),
     ],
     targets: [
         .target(
@@ -77,7 +74,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Authentication"),
                 .product(name: "RFC 6749", package: "ietf-rfc-6749"),
-                .product(name: "EmailAddress Standard", package: "emailaddress-standard"),
+                .product(name: "Email", package: "email"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
