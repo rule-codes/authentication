@@ -1,5 +1,5 @@
-/// A seeded generator, so tests draw the same bytes every run. Never for real secrets.
-struct SplitMix64: RandomNumberGenerator {
+/// A seeded generator (SplitMix64), so tests draw the same bytes every run. Never for real secrets.
+struct Generator: RandomNumberGenerator {
     var state: UInt64
 
     init(seed: UInt64) {

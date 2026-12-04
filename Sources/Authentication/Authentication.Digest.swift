@@ -19,15 +19,18 @@ extension Authentication {
             guard bytes.count == 32 else { return nil }
             self.bytes = bytes
         }
+    }
+}
 
-        /// Whether `secret` has this digest, compared in constant time.
-        public func matches(_ secret: [UInt8]) -> Bool {
-            let other = Digest(of: secret).bytes
-            var difference: UInt8 = 0
-            for index in bytes.indices {
-                difference |= bytes[index] ^ other[index]
-            }
-            return difference == 0
+extension Authentication.Digest {
+
+    /// Whether `secret` has this digest, compared in constant time.
+    public func matches(_ secret: [UInt8]) -> Bool {
+        let other = Self(of: secret).bytes
+        var difference: UInt8 = 0
+        for index in bytes.indices {
+            difference |= bytes[index] ^ other[index]
         }
+        return difference == 0
     }
 }

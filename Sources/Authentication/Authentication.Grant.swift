@@ -10,13 +10,13 @@ extension Authentication {
         public init(proofs: [Proof]) {
             self.proofs = proofs
         }
-
-        /// How long a step-up lasts: five minutes.
-        public static let stepUpWindow: Int64 = 300
     }
 }
 
 extension Authentication.Grant {
+
+    /// How long a step-up lasts: five minutes.
+    public static let stepUpWindow: Int64 = 300
 
     /// Whether a second factor or a passkey was passed within `window` seconds before `now`.
     public func isFresh(at now: Time.Instant, window: Int64 = Self.stepUpWindow) -> Bool {

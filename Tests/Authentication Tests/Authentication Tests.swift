@@ -22,7 +22,7 @@ struct `Authentication Tests` {
 
     @Test
     func `a token is 32 bytes and round-trips as 43 base64url characters`() {
-        var generator = SplitMix64(seed: 1)
+        var generator = Generator(seed: 1)
         let token = Authentication.Token(using: &generator)
         #expect(token.bytes.count == 32)
         #expect(token.encoded.count == 43)
@@ -35,11 +35,11 @@ struct `Authentication Tests` {
 
     @Test
     func `a pending sign-in completes with a second factor from the same browser in time`() throws {
-        var generator = SplitMix64(seed: 2)
+        var generator = Generator(seed: 2)
         let browser = Authentication.Token(using: &generator)
         let first = Authentication.Proof(.emailCode, at: Self.at(1000))
         let (token, pending) = Authentication.Pending.begin(after: first, browser: browser, using: &generator)
-        #expect(pending.attemptsLeft == 5)
+        #expect(pending.remaining == 5)
         #expect(pending.expiry == Self.at(1300))
         try pending.check(token: token, browser: browser, at: Self.at(1299))
         let grant = try pending.complete(with: Authentication.Proof(.authenticatorApp, at: Self.at(1010)))
@@ -49,7 +49,7 @@ struct `Authentication Tests` {
 
     @Test
     func `a pending sign-in is refused when late, from another browser, with another token, or worn out`() {
-        var generator = SplitMix64(seed: 3)
+        var generator = Generator(seed: 3)
         let browser = Authentication.Token(using: &generator)
         let other = Authentication.Token(using: &generator)
         let first = Authentication.Proof(.provider, at: Self.at(0))
@@ -59,15 +59,15 @@ struct `Authentication Tests` {
         #expect(throws: Authentication.Error.binding) { try pending.check(token: token, browser: other, at: Self.at(1)) }
         #expect(throws: Authentication.Error.token) { try pending.check(token: other, browser: browser, at: Self.at(1)) }
         for _ in 0..<5 { pending.fail() }
-        #expect(pending.attemptsLeft == 0)
+        #expect(pending.remaining == 0)
         #expect(throws: Authentication.Error.exhausted) { try pending.check(token: token, browser: browser, at: Self.at(1)) }
         pending.fail()
-        #expect(pending.attemptsLeft == 0)
+        #expect(pending.remaining == 0)
     }
 
     @Test
     func `a first factor does not complete a pending sign-in`() {
-        var generator = SplitMix64(seed: 4)
+        var generator = Generator(seed: 4)
         let browser = Authentication.Token(using: &generator)
         let (_, pending) = Authentication.Pending.begin(
             after: Authentication.Proof(.emailCode, at: Self.at(0)),
@@ -112,7 +112,7 @@ struct `Authentication Tests` {
 
     @Test
     func `a challenge is live for five minutes and matches only its own bytes`() throws {
-        var generator = SplitMix64(seed: 5)
+        var generator = Generator(seed: 5)
         let (token, challenge) = Authentication.Challenge.issue(at: Self.at(50), using: &generator)
         try challenge.check(token.bytes, at: Self.at(349))
         #expect(throws: Authentication.Error.expired) { try challenge.check(token.bytes, at: Self.at(350)) }
@@ -121,8 +121,8 @@ struct `Authentication Tests` {
 
     @Test
     func `ten recovery codes, each usable once, typed loosely`() throws {
-        var generator = SplitMix64(seed: 6)
-        let (codes, stored) = Authentication.RecoveryCodes.generate(using: &generator)
+        var generator = Generator(seed: 6)
+        let (codes, stored) = Authentication.Recovery.Codes.generate(using: &generator)
         #expect(codes.count == 10)
         #expect(Set(codes).count == 10)
         #expect(stored.remaining == 10)
@@ -141,12 +141,12 @@ struct `Authentication Tests` {
 
     @Test
     func `a recovery code is read with 0 as o and 1 as l`() {
-        #expect(Authentication.RecoveryCodes.normalized("AB0C-1D2E") == "abocld2e")
+        #expect(Authentication.Recovery.Codes.normalized("AB0C-1D2E") == "abocld2e")
     }
 
     @Test
     func `the authenticator app accepts RFC 6238 codes once, one step either side`() throws {
-        let app = try Authentication.AuthenticatorApp(secret: Array("12345678901234567890".utf8))
+        let app = try Authentication.Authenticator.App(secret: Array("12345678901234567890".utf8))
         // RFC 6238 Appendix B at time 59, SHA-1, last six digits of 94287082.
         #expect(app.verify("287082", at: Self.at(59), after: nil) == 1)
         #expect(app.verify("287 082", at: Self.at(59), after: nil) == 1)
@@ -158,7 +158,7 @@ struct `Authentication Tests` {
 
     @Test
     func `the authenticator app's address is the Key Uri Format`() throws {
-        let app = try Authentication.AuthenticatorApp(secret: Array("12345678901234567890".utf8))
+        let app = try Authentication.Authenticator.App(secret: Array("12345678901234567890".utf8))
         #expect(app.base32Secret == "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
         #expect(
             app.uri(issuer: "Example Co", account: "ada@example.org")
@@ -169,8 +169,8 @@ struct `Authentication Tests` {
 
     @Test
     func `enrolment makes a 20-byte secret`() {
-        var generator = SplitMix64(seed: 7)
-        let app = Authentication.AuthenticatorApp.enroll(using: &generator)
+        var generator = Generator(seed: 7)
+        let app = Authentication.Authenticator.App.enroll(using: &generator)
         #expect(app.secret.count == 20)
         #expect(app.base32Secret.count == 32)
     }
@@ -188,30 +188,30 @@ struct `Authentication Tests` {
     @Test
     func `what a sign-in needs depends on its first factor, what the account holds and whether it chose passkeys only`() {
         let held: Set<Authentication.Factor> = [.passkey, .authenticatorApp, .recoveryCode]
-        #expect(Authentication.Requirement.after(.emailCode, holding: held, passkeyOnly: false) == .secondFactor)
-        #expect(Authentication.Requirement.after(.provider, holding: held, passkeyOnly: false) == .secondFactor)
-        #expect(Authentication.Requirement.after(.provider, holding: held, passkeyOnly: false, trusting: [.passkey, .provider]) == .oneFactor)
-        #expect(Authentication.Requirement.after(.provider, holding: held, passkeyOnly: true, trusting: [.passkey, .provider]) == .passkey)
-        #expect(Authentication.Requirement.after(.emailCode, holding: [.authenticatorApp], passkeyOnly: true) == .secondFactor)
-        #expect(Authentication.Requirement.after(.emailCode, holding: [], passkeyOnly: false) == .oneFactor)
+        #expect(Authentication.Requirement.after(.emailCode, holding: held, passkey: .accepted) == .secondFactor)
+        #expect(Authentication.Requirement.after(.provider, holding: held, passkey: .accepted) == .secondFactor)
+        #expect(Authentication.Requirement.after(.provider, holding: held, passkey: .accepted, trusting: [.passkey, .provider]) == .oneFactor)
+        #expect(Authentication.Requirement.after(.provider, holding: held, passkey: .required, trusting: [.passkey, .provider]) == .passkey)
+        #expect(Authentication.Requirement.after(.emailCode, holding: [.authenticatorApp], passkey: .required) == .secondFactor)
+        #expect(Authentication.Requirement.after(.emailCode, holding: [], passkey: .accepted) == .oneFactor)
     }
 
     @Test
     func `a step-up takes the passkey, else the app, a recovery code always, and passkeys only takes the passkey alone`() {
-        #expect(Authentication.StepUp(holding: [.passkey, .authenticatorApp, .recoveryCode], passkeyOnly: false).ways == [.passkey, .recoveryCode])
-        #expect(Authentication.StepUp(holding: [.authenticatorApp, .recoveryCode], passkeyOnly: false).ways == [.authenticatorApp, .recoveryCode])
-        #expect(Authentication.StepUp(holding: [.recoveryCode], passkeyOnly: false).ways == [.recoveryCode])
-        #expect(Authentication.StepUp(holding: [.passkey, .recoveryCode], passkeyOnly: true).ways == [.passkey])
-        #expect(Authentication.StepUp(holding: [], passkeyOnly: false).ways.isEmpty)
+        #expect(Authentication.Reauthentication(holding: [.passkey, .authenticatorApp, .recoveryCode], passkey: .accepted).ways == [.passkey, .recoveryCode])
+        #expect(Authentication.Reauthentication(holding: [.authenticatorApp, .recoveryCode], passkey: .accepted).ways == [.authenticatorApp, .recoveryCode])
+        #expect(Authentication.Reauthentication(holding: [.recoveryCode], passkey: .accepted).ways == [.recoveryCode])
+        #expect(Authentication.Reauthentication(holding: [.passkey, .recoveryCode], passkey: .required).ways == [.passkey])
+        #expect(Authentication.Reauthentication(holding: [], passkey: .accepted).ways.isEmpty)
     }
 
     @Test
     func `a step-up is met by one of its ways within the window, or by any fresh sign-in when it has none`() {
-        let app = Authentication.StepUp(holding: [.passkey, .authenticatorApp], passkeyOnly: false)
+        let app = Authentication.Reauthentication(holding: [.passkey, .authenticatorApp], passkey: .accepted)
         #expect(!app.isMet(by: Authentication.Grant(proofs: [Authentication.Proof(.authenticatorApp, at: Self.at(1000))]), at: Self.at(1100)))
         #expect(app.isMet(by: Authentication.Grant(proofs: [Authentication.Proof(.passkey, at: Self.at(1000))]), at: Self.at(1300)))
         #expect(!app.isMet(by: Authentication.Grant(proofs: [Authentication.Proof(.passkey, at: Self.at(1000))]), at: Self.at(1301)))
-        let none = Authentication.StepUp(holding: [], passkeyOnly: false)
+        let none = Authentication.Reauthentication(holding: [], passkey: .accepted)
         #expect(none.isMet(by: Authentication.Grant(proofs: [Authentication.Proof(.emailCode, at: Self.at(1000))]), at: Self.at(1200)))
         #expect(!none.isMet(by: Authentication.Grant(proofs: [Authentication.Proof(.emailCode, at: Self.at(1000))]), at: Self.at(1400)))
     }

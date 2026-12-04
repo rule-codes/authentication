@@ -35,14 +35,43 @@ extension Authentication.Requirement {
 }
 
 extension Authentication.Requirement {
+
+    /// What an account that holds `held` needs after `first`, under `passkey`: a factor in `trusted` is a full
+    /// sign-in by itself.
+    public static func after(
+        _ first: Authentication.Factor,
+        holding held: Set<Authentication.Factor>,
+        passkey policy: Authentication.Passkey.Policy,
+        trusting trusted: Set<Authentication.Factor> = [.passkey]
+    ) -> Self {
+        if policy == .required && held.contains(.passkey) { return .passkey }
+        if trusted.contains(first) { return .oneFactor }
+        return held.contains(where: \.isSecond) ? .secondFactor : .oneFactor
+    }
+}
+
+extension Authentication.Requirement {
+
+    @available(*, deprecated, message: "rewrite: after($0, holding: $1, passkey: $2 ? .required : .accepted)")
+    public static func after(
+        _ first: Authentication.Factor,
+        holding held: Set<Authentication.Factor>,
+        passkeyOnly: Bool
+    ) -> Self {
+        after(first, holding: held, passkey: passkeyOnly ? .required : .accepted)
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "rewrite: after($0, holding: $1, passkey: $2 ? .required : .accepted, trusting: $3)"
+    )
     public static func after(
         _ first: Authentication.Factor,
         holding held: Set<Authentication.Factor>,
         passkeyOnly: Bool,
-        trusting trusted: Set<Authentication.Factor> = [.passkey]
+        trusting trusted: Set<Authentication.Factor>
     ) -> Self {
-        if passkeyOnly && held.contains(.passkey) { return .passkey }
-        if trusted.contains(first) { return .oneFactor }
-        return held.contains(where: \.isSecond) ? .secondFactor : .oneFactor
+        after(first, holding: held, passkey: passkeyOnly ? .required : .accepted, trusting: trusted)
     }
 }

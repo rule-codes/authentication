@@ -19,45 +19,45 @@ extension Authentication {
         public let expiry: Time.Instant
 
         /// Attempts at a second factor still allowed.
-        public private(set) var attemptsLeft: Int
-
-        /// Five minutes.
-        public static let lifetime: Int64 = 300
-
-        /// Five attempts.
-        public static let attempts = 5
+        public private(set) var remaining: Cardinal
 
         /// A pending sign-in read back from storage.
-        public init(digest: Digest, binding: Digest, first: Proof, expiry: Time.Instant, attemptsLeft: Int) {
+        public init(digest: Digest, binding: Digest, first: Proof, expiry: Time.Instant, remaining: Cardinal) {
             self.digest = digest
             self.binding = binding
             self.first = first
             self.expiry = expiry
-            self.attemptsLeft = attemptsLeft
-        }
-
-        /// A new pending sign-in after `first`, tied to the browser that holds `browser`, and the token to hand
-        /// that browser.
-        public static func begin(
-            after first: Proof,
-            browser: Token,
-            using generator: inout some RandomNumberGenerator
-        ) -> (token: Token, pending: Pending) {
-            let token = Token(using: &generator)
-            let expiry = Time.Instant(secondsSinceUnixEpoch: first.instant.secondsSinceUnixEpoch + lifetime)
-            let pending = Pending(
-                digest: token.digest,
-                binding: browser.digest,
-                first: first,
-                expiry: expiry,
-                attemptsLeft: attempts
-            )
-            return (token, pending)
+            self.remaining = remaining
         }
     }
 }
 
 extension Authentication.Pending {
+
+    /// Five minutes.
+    public static let lifetime: Int64 = 300
+
+    /// Five attempts.
+    public static let attempts: Cardinal = 5
+
+    /// A new pending sign-in after `first`, tied to the browser that holds `browser`, and the token to hand
+    /// that browser.
+    public static func begin(
+        after first: Authentication.Proof,
+        browser: Authentication.Token,
+        using generator: inout some RandomNumberGenerator
+    ) -> (token: Authentication.Token, pending: Authentication.Pending) {
+        let token = Authentication.Token(using: &generator)
+        let expiry = Time.Instant(secondsSinceUnixEpoch: first.instant.secondsSinceUnixEpoch + lifetime)
+        let pending = Authentication.Pending(
+            digest: token.digest,
+            binding: browser.digest,
+            first: first,
+            expiry: expiry,
+            remaining: attempts
+        )
+        return (token, pending)
+    }
 
     /// Whether `token`, presented by the browser holding `browser`, may attempt a second factor at `now`.
     public func check(
@@ -68,12 +68,12 @@ extension Authentication.Pending {
         guard digest.matches(token.bytes) else { throw .token }
         guard binding.matches(browser.bytes) else { throw .binding }
         guard now < expiry else { throw .expired }
-        guard attemptsLeft > 0 else { throw .exhausted }
+        guard remaining > .zero else { throw .exhausted }
     }
 
     /// The pending sign-in after a second factor that did not verify.
     public mutating func fail() {
-        attemptsLeft = max(attemptsLeft - 1, 0)
+        remaining = remaining.subtract.saturating(.one)
     }
 
     /// The grant of a session, once `second` has verified.
@@ -81,4 +81,35 @@ extension Authentication.Pending {
         guard second.factor.isSecond else { throw .factor(second.factor) }
         return Authentication.Grant(proofs: [first, second])
     }
+}
+
+extension Authentication.Pending {
+
+    @available(
+        *,
+        deprecated,
+        message: "rewrite: Pending.init(digest: $0, binding: $1, first: $2, expiry: $3, remaining: Cardinal(UInt(clamping: $4)))"
+    )
+    public init(
+        digest: Authentication.Digest,
+        binding: Authentication.Digest,
+        first: Authentication.Proof,
+        expiry: Time.Instant,
+        attemptsLeft: Int
+    ) {
+        self.init(
+            digest: digest,
+            binding: binding,
+            first: first,
+            expiry: expiry,
+            remaining: Cardinal(UInt(clamping: attemptsLeft))
+        )
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "attemptsLeft is remaining, a Cardinal; where an Int is needed, convert it with Int(clamping:)"
+    )
+    public var attemptsLeft: Int { Int(clamping: remaining) }
 }
