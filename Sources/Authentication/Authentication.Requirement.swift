@@ -22,10 +22,12 @@ extension Authentication.Requirement {
         switch self {
         case .oneFactor:
             return !factors.isEmpty
+
         case .secondFactor:
             let hasFirst = factors.contains { !$0.isSecond }
             let hasSecond = factors.contains { $0.isSecond }
             return factors.contains(.passkey) || (hasFirst && hasSecond)
+
         case .passkey:
             return factors.contains(.passkey)
         }
