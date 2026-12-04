@@ -17,7 +17,7 @@
             public let username: String?
 
             /// A verified address, or `nil` when the provider gives none.
-            public let email: Email.Address?
+            public let email: Email::Email.Address?
 
             /// The account's picture.
             public let picture: IETF.RFC.`3986`.URI?
@@ -27,7 +27,7 @@
                 subject: String,
                 name: String?,
                 username: String?,
-                email: Email.Address?,
+                email: Email::Email.Address?,
                 picture: IETF.RFC.`3986`.URI?
             ) {
                 self.provider = provider

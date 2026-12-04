@@ -26,8 +26,8 @@
                 )
             }
 
-            static func email(_ text: String) throws -> Email.Address {
-                try Email.Address(text)
+            static func email(_ text: String) throws -> Email::Email.Address {
+                try Email::Email.Address(text)
             }
 
             @Test

@@ -69,11 +69,11 @@
             _ text: String?,
             _ name: String
         )
-            throws(Authentication.Provider.Error) -> Email.Address?
+            throws(Authentication.Provider.Error) -> Email::Email.Address?
         {
             guard let text else { return nil }
             do {
-                return try Email.Address(text)
+                return try Email::Email.Address(text)
             } catch {
                 throw .invalid(name)
             }
