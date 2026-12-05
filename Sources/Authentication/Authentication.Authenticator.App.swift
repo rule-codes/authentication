@@ -1,6 +1,6 @@
 internal import ASCII
 internal import Byte
-internal import RFC_3986
+internal import IETF_RFC_3986
 internal import IETF_RFC_4648
 
 extension Authentication.Authenticator {

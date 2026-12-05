@@ -61,9 +61,9 @@ let package = Package(
         .target(
             name: "Authentication",
             dependencies: [
-                .product(name: "RFC 6238", package: "ietf-rfc-6238"),
+                .product(name: "IETF RFC 6238", package: "ietf-rfc-6238"),
                 .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "FIPS 180-4", package: "fips-180-4"),
                 .product(name: "Time", package: "time"),
                 .product(name: "Byte", package: "byte"),
@@ -75,7 +75,7 @@ let package = Package(
             name: "Authentication OAuth",
             dependencies: [
                 .target(name: "Authentication"),
-                .product(name: "RFC 6749", package: "ietf-rfc-6749"),
+                .product(name: "IETF RFC 6749", package: "ietf-rfc-6749"),
                 .product(name: "Email", package: "email"),
                 .product(name: "Byte", package: "byte"),
             ]
