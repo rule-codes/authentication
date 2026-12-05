@@ -1,6 +1,6 @@
 internal import ASCII
 internal import Byte
-internal import RFC_4648
+internal import IETF_RFC_4648
 
 extension Authentication {
 
@@ -35,7 +35,7 @@ extension Authentication {
 
         /// Base64url without padding: 43 characters, safe in a cookie, a URL or a form.
         public var encoded: String {
-            let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(_:)), padding: false)
+            let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(_:)), padding: .omitted)
             return String(decoding: codes.map(\.underlying), as: UTF8.self)
         }
 

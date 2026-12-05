@@ -1,7 +1,7 @@
 internal import ASCII
 internal import Byte
 internal import RFC_3986
-internal import RFC_4648
+internal import IETF_RFC_4648
 
 extension Authentication {
 
@@ -41,7 +41,7 @@ extension Authentication.AuthenticatorApp {
 
     /// The secret in Base32 without padding, for typing into an app by hand.
     public var base32Secret: String {
-        let letters = IETF.RFC.`4648`.Base32.encode(secret.map(Byte.init(_:)), padding: false)
+        let letters = IETF.RFC.`4648`.Base32.encode(secret.map(Byte.init(_:)), padding: .omitted)
         return String(decoding: letters.map(\.underlying), as: UTF8.self)
     }
 
@@ -59,7 +59,7 @@ extension Authentication.AuthenticatorApp {
     /// or its step is not after `lastStep`, the step of the code accepted before. Store the returned step.
     public func verify(_ code: String, at now: Time.Instant, after lastStep: UInt64?) -> UInt64? {
         let digits = code.filter { $0 != " " }
-        guard let step = try? totp.validate(digits, at: now.secondsSinceUnixEpoch, window: 1) else { return nil }
+        guard let step = try? totp.validate(digits, at: now.seconds, window: 1) else { return nil }
         if let lastStep, step <= lastStep { return nil }
         return step
     }

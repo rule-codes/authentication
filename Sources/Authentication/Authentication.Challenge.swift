@@ -23,7 +23,7 @@ extension Authentication {
             using generator: inout some RandomNumberGenerator
         ) -> (token: Token, challenge: Challenge) {
             let token = Token(using: &generator)
-            let expiry = Time.Instant(secondsSinceUnixEpoch: now.secondsSinceUnixEpoch + lifetime)
+            let expiry = Time.Instant(secondsSinceUnixEpoch: now.seconds + lifetime)
             return (token, Challenge(digest: token.digest, expiry: expiry))
         }
     }

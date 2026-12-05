@@ -21,10 +21,10 @@ extension Authentication {
 
 extension Authentication.StepUp {
     public func isMet(by grant: Authentication.Grant, at now: Time.Instant, window: Int64 = Authentication.Grant.stepUpWindow) -> Bool {
-        let earliest = now.secondsSinceUnixEpoch - window
+        let earliest = now.seconds - window
         return grant.proofs.contains { proof in
-            proof.instant.secondsSinceUnixEpoch >= earliest
-                && proof.instant.secondsSinceUnixEpoch <= now.secondsSinceUnixEpoch
+            proof.instant.seconds >= earliest
+                && proof.instant.seconds <= now.seconds
                 && (ways.isEmpty || ways.contains(proof.factor))
         }
     }

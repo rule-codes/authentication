@@ -20,11 +20,11 @@ extension Authentication.Grant {
 
     /// Whether a second factor or a passkey was passed within `window` seconds before `now`.
     public func isFresh(at now: Time.Instant, window: Int64 = Self.stepUpWindow) -> Bool {
-        let earliest = now.secondsSinceUnixEpoch - window
+        let earliest = now.seconds - window
         return proofs.contains { proof in
             proof.factor.isSecond
-                && proof.instant.secondsSinceUnixEpoch >= earliest
-                && proof.instant.secondsSinceUnixEpoch <= now.secondsSinceUnixEpoch
+                && proof.instant.seconds >= earliest
+                && proof.instant.seconds <= now.seconds
         }
     }
 

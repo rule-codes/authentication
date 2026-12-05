@@ -44,7 +44,7 @@ extension Authentication {
             using generator: inout some RandomNumberGenerator
         ) -> (token: Token, pending: Pending) {
             let token = Token(using: &generator)
-            let expiry = Time.Instant(secondsSinceUnixEpoch: first.instant.secondsSinceUnixEpoch + lifetime)
+            let expiry = Time.Instant(secondsSinceUnixEpoch: first.instant.seconds + lifetime)
             let pending = Pending(
                 digest: token.digest,
                 binding: browser.digest,
