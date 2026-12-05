@@ -32,14 +32,17 @@ extension Authentication {
             else { return nil }
             self.bytes = decoded.map(\.underlying)
         }
-
-        /// Base64url without padding: 43 characters, safe in a cookie, a URL or a form.
-        public var encoded: String {
-            let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(_:)), padding: .omitted)
-            return String(decoding: codes.map(\.underlying), as: UTF8.self)
-        }
-
-        /// What the server stores.
-        public var digest: Digest { Digest(of: bytes) }
     }
+}
+
+extension Authentication.Token {
+
+    /// Base64url without padding: 43 characters, safe in a cookie, a URL or a form.
+    public var encoded: String {
+        let codes = IETF.RFC.`4648`.Base64.URL.encode(bytes.map(Byte.init(_:)), padding: .omitted)
+        return String(decoding: codes.map(\.underlying), as: UTF8.self)
+    }
+
+    /// What the server stores.
+    public var digest: Authentication.Digest { Authentication.Digest(of: bytes) }
 }

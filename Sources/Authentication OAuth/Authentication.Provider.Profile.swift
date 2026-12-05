@@ -51,26 +51,25 @@
             github user: some Swift.Sequence<UInt8>,
             emails: some Swift.Sequence<UInt8>
         ) throws(Authentication.Provider.Error) {
-            typealias JSON = Authentication.Provider.JSON
-            let object = try JSON.object(decoding: user)
+            let object = try Authentication.Provider.JSON.object(decoding: user)
             guard let value = object["id"], !value.isNull else { throw .missing("id") }
             guard let id = value.number?.int64 else { throw .invalid("id") }
-            guard let list = try JSON.value(decoding: emails).array else { throw .json }
+            guard let list = try Authentication.Provider.JSON.value(decoding: emails).array else { throw .json }
             var verified: String?
             for element in list {
                 guard let entry = element.object else { throw .json }
-                let address = try JSON.string(required: entry, "email")
-                let primary = try JSON.bool(required: entry, "primary")
-                let confirmed = try JSON.bool(required: entry, "verified")
+                let address = try Authentication.Provider.JSON.string(required: entry, "email")
+                let primary = try Authentication.Provider.JSON.bool(required: entry, "primary")
+                let confirmed = try Authentication.Provider.JSON.bool(required: entry, "verified")
                 if primary, confirmed, verified == nil { verified = address }
             }
             self.init(
                 provider: Authentication.Provider.github.name,
                 subject: String(id),
-                name: try JSON.string(object, "name"),
-                username: try JSON.string(required: object, "login"),
-                email: try JSON.email(verified, "email"),
-                picture: try JSON.uri(object, "avatar_url")
+                name: try Authentication.Provider.JSON.string(object, "name"),
+                username: try Authentication.Provider.JSON.string(required: object, "login"),
+                email: try Authentication.Provider.JSON.email(verified, "email"),
+                picture: try Authentication.Provider.JSON.uri(object, "avatar_url")
             )
         }
 
@@ -79,8 +78,7 @@
         /// The subject is `sub`. The address counts only when `email_verified` is true, read as a JSON
         /// boolean or as the text `"true"` that Google's own examples show.
         public init(google userinfo: some Swift.Sequence<UInt8>) throws(Authentication.Provider.Error) {
-            typealias JSON = Authentication.Provider.JSON
-            let object = try JSON.object(decoding: userinfo)
+            let object = try Authentication.Provider.JSON.object(decoding: userinfo)
             var verified = false
             if let value = object["email_verified"], !value.isNull {
                 switch (value.bool, value.string) {
@@ -90,14 +88,14 @@
                 default: throw .invalid("email_verified")
                 }
             }
-            let address = try JSON.string(object, "email")
+            let address = try Authentication.Provider.JSON.string(object, "email")
             self.init(
                 provider: Authentication.Provider.google.name,
-                subject: try JSON.string(required: object, "sub"),
-                name: try JSON.string(object, "name"),
+                subject: try Authentication.Provider.JSON.string(required: object, "sub"),
+                name: try Authentication.Provider.JSON.string(object, "name"),
                 username: nil,
-                email: try JSON.email(verified ? address : nil, "email"),
-                picture: try JSON.uri(object, "picture")
+                email: try Authentication.Provider.JSON.email(verified ? address : nil, "email"),
+                picture: try Authentication.Provider.JSON.uri(object, "picture")
             )
         }
 
@@ -106,18 +104,17 @@
         /// The subject is `id`, the username `username`, and the picture `profile_image_url`. The address
         /// is `confirmed_email`, which X gives only once confirmed, with the `users.email` scope.
         public init(x user: some Swift.Sequence<UInt8>) throws(Authentication.Provider.Error) {
-            typealias JSON = Authentication.Provider.JSON
-            guard let value = try JSON.object(decoding: user)["data"], !value.isNull else {
+            guard let value = try Authentication.Provider.JSON.object(decoding: user)["data"], !value.isNull else {
                 throw .missing("data")
             }
             guard let object = value.object else { throw .invalid("data") }
             self.init(
                 provider: Authentication.Provider.x.name,
-                subject: try JSON.string(required: object, "id"),
-                name: try JSON.string(required: object, "name"),
-                username: try JSON.string(required: object, "username"),
-                email: try JSON.email(JSON.string(object, "confirmed_email"), "confirmed_email"),
-                picture: try JSON.uri(object, "profile_image_url")
+                subject: try Authentication.Provider.JSON.string(required: object, "id"),
+                name: try Authentication.Provider.JSON.string(required: object, "name"),
+                username: try Authentication.Provider.JSON.string(required: object, "username"),
+                email: try Authentication.Provider.JSON.email(Authentication.Provider.JSON.string(object, "confirmed_email"), "confirmed_email"),
+                picture: try Authentication.Provider.JSON.uri(object, "profile_image_url")
             )
         }
     }

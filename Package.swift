@@ -55,6 +55,7 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/email", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     ],
     targets: [
         .target(
@@ -67,6 +68,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .target(

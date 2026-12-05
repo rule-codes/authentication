@@ -3,13 +3,13 @@ internal import Byte
 internal import RFC_3986
 internal import IETF_RFC_4648
 
-extension Authentication {
+extension Authentication.Authenticator {
 
     /// An authenticator app enrolled for an account: RFC 6238 as the apps expect it, HMAC-SHA-1, 6 digits and 30
     /// seconds, with a 20-byte secret.
     ///
     /// The server must be able to read the secret back, unlike the other secrets here, which are stored as digests.
-    public struct AuthenticatorApp: Sendable {
+    public struct App: Sendable {
 
         /// The shared secret.
         public let secret: [UInt8]
@@ -21,23 +21,28 @@ extension Authentication {
             self.secret = secret
             self.totp = try IETF.RFC.`6238`.TOTP(secret: secret)
         }
-
-        /// A new enrolment with a 20-byte secret from `generator`.
-        public static func enroll(using generator: inout some RandomNumberGenerator) -> AuthenticatorApp {
-            var secret: [UInt8] = []
-            for _ in 0..<20 {
-                secret.append(UInt8.random(in: 0...255, using: &generator))
-            }
-            do {
-                return try AuthenticatorApp(secret: secret)
-            } catch {
-                preconditionFailure("a 20-byte secret always makes a generator: \(error)")
-            }
-        }
     }
 }
 
-extension Authentication.AuthenticatorApp {
+extension Authentication {
+    @available(*, deprecated, renamed: "Authentication.Authenticator.App")
+    public typealias AuthenticatorApp = Authentication.Authenticator.App
+}
+
+extension Authentication.Authenticator.App {
+
+    /// A new enrolment with a 20-byte secret from `generator`.
+    public static func enroll(using generator: inout some RandomNumberGenerator) -> Self {
+        var secret: [UInt8] = []
+        for _ in 0..<20 {
+            secret.append(UInt8.random(in: 0...255, using: &generator))
+        }
+        do throws(IETF.RFC.`6238`.Error) {
+            return try Self(secret: secret)
+        } catch {
+            preconditionFailure("a 20-byte secret always makes a generator: \(error)")
+        }
+    }
 
     /// The secret in Base32 without padding, for typing into an app by hand.
     public var base32Secret: String {
@@ -59,7 +64,15 @@ extension Authentication.AuthenticatorApp {
     /// or its step is not after `lastStep`, the step of the code accepted before. Store the returned step.
     public func verify(_ code: String, at now: Time.Instant, after lastStep: UInt64?) -> UInt64? {
         let digits = code.filter { $0 != " " }
-        guard let step = try? totp.validate(digits, at: now.seconds, window: 1) else { return nil }
+        let step: UInt64
+        do throws(IETF.RFC.`6238`.Error) {
+            guard let validated = try totp.validate(digits, at: now.seconds, window: 1) else {
+                return nil
+            }
+            step = validated
+        } catch {
+            return nil
+        }
         if let lastStep, step <= lastStep { return nil }
         return step
     }
