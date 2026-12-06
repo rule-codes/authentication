@@ -24,11 +24,6 @@ extension Authentication {
     }
 }
 
-extension Authentication {
-    @available(*, deprecated, renamed: "Authentication.Reauthentication")
-    public typealias StepUp = Authentication.Reauthentication
-}
-
 extension Authentication.Reauthentication {
 
     /// Whether `grant` holds a proof by one of `ways` within `window` seconds before `now`.
@@ -43,13 +38,5 @@ extension Authentication.Reauthentication {
                 && proof.instant.seconds <= now.seconds
                 && (ways.isEmpty || ways.contains(proof.factor))
         }
-    }
-}
-
-extension Authentication.Reauthentication {
-
-    @available(*, deprecated, message: "rewrite: Reauthentication.init(holding: $0, passkey: $1 ? .required : .accepted)")
-    public init(holding held: Set<Authentication.Factor>, passkeyOnly: Bool) {
-        self.init(holding: held, passkey: passkeyOnly ? .required : .accepted)
     }
 }

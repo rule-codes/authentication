@@ -49,29 +49,3 @@ extension Authentication.Requirement {
         return held.contains(where: \.isSecond) ? .secondFactor : .oneFactor
     }
 }
-
-extension Authentication.Requirement {
-
-    @available(*, deprecated, message: "rewrite: after($0, holding: $1, passkey: $2 ? .required : .accepted)")
-    public static func after(
-        _ first: Authentication.Factor,
-        holding held: Set<Authentication.Factor>,
-        passkeyOnly: Bool
-    ) -> Self {
-        after(first, holding: held, passkey: passkeyOnly ? .required : .accepted)
-    }
-
-    @available(
-        *,
-        deprecated,
-        message: "rewrite: after($0, holding: $1, passkey: $2 ? .required : .accepted, trusting: $3)"
-    )
-    public static func after(
-        _ first: Authentication.Factor,
-        holding held: Set<Authentication.Factor>,
-        passkeyOnly: Bool,
-        trusting trusted: Set<Authentication.Factor>
-    ) -> Self {
-        after(first, holding: held, passkey: passkeyOnly ? .required : .accepted, trusting: trusted)
-    }
-}

@@ -88,27 +88,6 @@ extension Authentication.Pending {
     @available(
         *,
         deprecated,
-        message: "rewrite: Pending.init(digest: $0, binding: $1, first: $2, expiry: $3, remaining: Cardinal(UInt(clamping: $4)))"
-    )
-    public init(
-        digest: Authentication.Digest,
-        binding: Authentication.Digest,
-        first: Authentication.Proof,
-        expiry: Time.Instant,
-        attemptsLeft: Int
-    ) {
-        self.init(
-            digest: digest,
-            binding: binding,
-            first: first,
-            expiry: expiry,
-            remaining: Cardinal(UInt(clamping: attemptsLeft))
-        )
-    }
-
-    @available(
-        *,
-        deprecated,
         message: "attemptsLeft is remaining, a Cardinal; where an Int is needed, convert it with Int(clamping:)"
     )
     public var attemptsLeft: Int { Int(clamping: remaining) }

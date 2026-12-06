@@ -20,11 +20,6 @@ extension Authentication.Recovery {
     }
 }
 
-extension Authentication {
-    @available(*, deprecated, renamed: "Authentication.Recovery.Codes")
-    public typealias RecoveryCodes = Authentication.Recovery.Codes
-}
-
 extension Authentication.Recovery.Codes {
 
     /// Ten.

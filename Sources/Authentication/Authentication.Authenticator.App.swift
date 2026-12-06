@@ -24,11 +24,6 @@ extension Authentication.Authenticator {
     }
 }
 
-extension Authentication {
-    @available(*, deprecated, renamed: "Authentication.Authenticator.App")
-    public typealias AuthenticatorApp = Authentication.Authenticator.App
-}
-
 extension Authentication.Authenticator.App {
 
     /// A new enrolment with a 20-byte secret from `generator`.
