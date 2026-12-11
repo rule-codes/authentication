@@ -1,22 +1,17 @@
 extension Authentication {
 
-    /// What an account needs before it gets a session.
     public enum Requirement: String, Sendable, Hashable, CaseIterable {
 
-        /// Any one factor.
         case oneFactor = "one-factor"
 
-        /// A passkey, or a first factor followed by a second factor. For an account that has a second factor.
         case secondFactor = "second-factor"
 
-        /// A passkey and nothing else: an email code or a provider never suffices, whatever follows it.
         case passkey
     }
 }
 
 extension Authentication.Requirement {
 
-    /// Whether `proofs` meet the requirement.
     public func isSatisfied(by proofs: [Authentication.Proof]) -> Bool {
         let factors = Set(proofs.map(\.factor))
         switch self {
@@ -36,8 +31,6 @@ extension Authentication.Requirement {
 
 extension Authentication.Requirement {
 
-    /// What an account that holds `held` needs after `first`, under `passkey`: a factor in `trusted` is a full
-    /// sign-in by itself.
     public static func after(
         _ first: Authentication.Factor,
         holding held: Set<Authentication.Factor>,

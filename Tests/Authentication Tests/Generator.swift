@@ -1,4 +1,3 @@
-/// A seeded generator (SplitMix64), so tests draw the same bytes every run. Never for real secrets.
 struct Generator: RandomNumberGenerator {
     var state: UInt64
 

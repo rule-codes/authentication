@@ -1,6 +1,5 @@
 extension Authentication {
 
-    /// A factor passed at an instant.
     public struct Proof: Sendable, Hashable {
 
         public let factor: Factor

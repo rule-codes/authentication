@@ -147,7 +147,6 @@ struct `Authentication Tests` {
     @Test
     func `the authenticator app accepts RFC 6238 codes once, one step either side`() throws {
         let app = try Authentication.Authenticator.App(secret: Array("12345678901234567890".utf8))
-        // RFC 6238 Appendix B at time 59, SHA-1, last six digits of 94287082.
         #expect(app.verify("287082", at: Self.at(59), after: nil) == 1)
         #expect(app.verify("287 082", at: Self.at(59), after: nil) == 1)
         #expect(app.verify("287082", at: Self.at(59), after: 1) == nil)

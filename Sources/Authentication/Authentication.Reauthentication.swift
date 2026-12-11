@@ -1,12 +1,9 @@
 extension Authentication {
 
-    /// What a sensitive action asks of a session before it goes ahead (a step-up): a fresh proof by one of `ways`.
     public struct Reauthentication: Sendable, Hashable {
 
-        /// The factors that may give the fresh proof; empty when any factor may.
         public let ways: [Factor]
 
-        /// The ways for an account that holds `held`, under `passkey`.
         public init(holding held: Set<Factor>, passkey policy: Passkey.Policy) {
             if policy == .required && held.contains(.passkey) {
                 ways = [.passkey]
@@ -26,7 +23,6 @@ extension Authentication {
 
 extension Authentication.Reauthentication {
 
-    /// Whether `grant` holds a proof by one of `ways` within `window` seconds before `now`.
     public func isMet(
         by grant: Authentication.Grant,
         at now: Time.Instant,

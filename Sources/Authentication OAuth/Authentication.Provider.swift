@@ -1,29 +1,18 @@
 #if OAuth
     extension Authentication {
 
-        /// An OAuth 2.0 identity provider that a person signs in with: where to send them, where to exchange
-        /// the code, and where their profile and verified email address are read.
-        ///
-        /// Values only: the server makes the requests these values describe.
         public struct Provider: Sendable, Hashable {
 
-            /// The provider's own name, as people know it.
             public let name: String
 
-            /// Where the person approves, where the code is exchanged, and where the profile is read.
             public let endpoint: Endpoint
 
-            /// The scope asked for when the server names none: enough to read the profile and the
-            /// verified email address, and no more.
             public let scope: IETF.RFC.`6749`.Scope
 
-            /// How the client authenticates at the token endpoint.
             public let credentials: Credentials
 
-            /// Whether the provider refuses an authorization code grant without PKCE (RFC 7636).
             public let pkce: PKCE
 
-            /// Where the verified email address is read.
             public let email: Email
 
             public init(
@@ -46,9 +35,6 @@
 
     extension Authentication.Provider {
 
-        /// GitHub, as its OAuth app documentation describes it: credentials in the body, PKCE optional,
-        /// and the verified address read from `/user/emails`, since the profile's `email` is only the
-        /// public one. The scope is `user:email` alone: reading `/user` needs no scope.
         public static let github = Self(
             name: "GitHub",
             endpoint: Endpoint(
@@ -62,8 +48,6 @@
             email: .list(uri("https://api.github.com/user/emails"))
         )
 
-        /// Google, as its OpenID Connect discovery document describes it: credentials in the body, PKCE
-        /// optional, and the address with `email_verified` in the userinfo response.
         public static let google = Self(
             name: "Google",
             endpoint: Endpoint(
@@ -77,8 +61,6 @@
             email: .profile
         )
 
-        /// X, as its OAuth 2.0 documentation describes it: HTTP Basic for a confidential client, PKCE
-        /// required, and the address as `confirmed_email` in `/2/users/me` with the `users.email` scope.
         public static let x = Self(
             name: "X",
             endpoint: Endpoint(
@@ -92,7 +74,6 @@
             email: .profile
         )
 
-        /// The three providers, in the order above.
         public static let all: [Self] = [.github, .google, .x]
 
         private static func uri(_ text: String) -> IETF.RFC.`3986`.URI {
@@ -114,10 +95,6 @@
 
     extension Authentication.Provider {
 
-        /// The authorization request for this provider, with its default scope unless `scope` is given.
-        ///
-        /// PKCE parameters (`code_challenge`, `code_challenge_method`) go in `extensions`, for any
-        /// provider; one whose `pkce` is `.required` refuses the request without them.
         public func authorization(
             client: IETF.RFC.`6749`.Client.Identifier,
             redirect: IETF.RFC.`3986`.URI,
@@ -134,14 +111,10 @@
             )
         }
 
-        /// The address the person is sent to: `request` written to the authorization endpoint.
         public func uri(_ request: IETF.RFC.`6749`.Authorization.Request) -> IETF.RFC.`3986`.URI {
             request.uri(endpoint: endpoint.authorization)
         }
 
-        /// The token request that exchanges `code`, authenticated the way this provider expects.
-        ///
-        /// A PKCE `code_verifier` goes in `extensions`.
         public func token(
             code: IETF.RFC.`6749`.Authorization.Code,
             redirect: IETF.RFC.`3986`.URI,

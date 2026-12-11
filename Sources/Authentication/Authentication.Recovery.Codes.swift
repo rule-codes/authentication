@@ -4,16 +4,10 @@ internal import IETF_RFC_4648
 
 extension Authentication.Recovery {
 
-    /// An account's recovery codes as the server stores them: the digests of those not yet used.
-    ///
-    /// A code is 80 random bits written as 16 Base32 letters and digits in groups of four, `abcd-efgh-ijkl-mnop`.
-    /// Each works once. Making new ones replaces the old.
     public struct Codes: Sendable, Hashable {
 
-        /// The digests of the codes still unused.
         public let digests: [Authentication.Digest]
 
-        /// Recovery codes read back from storage.
         public init(digests: [Authentication.Digest]) {
             self.digests = digests
         }
@@ -22,10 +16,8 @@ extension Authentication.Recovery {
 
 extension Authentication.Recovery.Codes {
 
-    /// Ten.
     public static let count = 10
 
-    /// Ten new codes, to show the user once, and what to store.
     public static func generate(
         using generator: inout some RandomNumberGenerator
     ) -> (codes: [String], stored: Self) {
@@ -45,8 +37,6 @@ extension Authentication.Recovery.Codes {
         return (codes, Self(digests: codes.map { Authentication.Digest(of: Array(normalized($0).utf8)) }))
     }
 
-    /// A code as typed, made canonical: lower case, without spaces or hyphens, with 0 read as o and 1 as l,
-    /// which Base32 does not use.
     public static func normalized(_ input: String) -> String {
         var result = ""
         for character in input.lowercased() {
@@ -60,11 +50,8 @@ extension Authentication.Recovery.Codes {
         return result
     }
 
-    /// How many codes are left.
     public var remaining: Int { digests.count }
 
-    /// The codes left after `input` is used, or `nil` when it is none of them. Every digest is compared, whether
-    /// or not one matched.
     public func redeem(_ input: String) -> Self? {
         let candidate = Array(Self.normalized(input).utf8)
         var matched: Int? = nil
