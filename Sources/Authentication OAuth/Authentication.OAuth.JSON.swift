@@ -61,7 +61,7 @@
             text += value
         }
 
-        consuming func closed() -> String {
+        mutating func closed() -> String {
             text += "}"
             return text
         }
