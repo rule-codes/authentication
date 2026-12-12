@@ -34,17 +34,19 @@ extension Authentication.Recovery.Codes {
             }
             codes.append(groups.joined(separator: "-"))
         }
-        return (codes, Self(digests: codes.map { Authentication.Digest(of: Array(normalized($0).utf8)) }))
+        return (codes, Self(digests: codes.map { Authentication.Digest(of: normalized($0).utf8.span.bytes) }))
     }
 
     public static func normalized(_ input: String) -> String {
         var result = ""
-        for character in input.lowercased() {
-            switch character {
-            case " ", "-": continue
-            case "0": result.append("o")
-            case "1": result.append("l")
-            default: result.append(character)
+        for character in input {
+            for lower in character.lowercased() {
+                switch lower {
+                case " ", "-": continue
+                case "0": result.append("o")
+                case "1": result.append("l")
+                default: result.append(lower)
+                }
             }
         }
         return result
@@ -53,9 +55,9 @@ extension Authentication.Recovery.Codes {
     public var remaining: Int { digests.count }
 
     public func redeem(_ input: String) -> Self? {
-        let candidate = Array(Self.normalized(input).utf8)
+        let candidate = Self.normalized(input)
         var matched: Int? = nil
-        for (index, digest) in digests.enumerated() where digest.matches(candidate) && matched == nil {
+        for (index, digest) in digests.enumerated() where digest.matches(candidate.utf8.span.bytes) && matched == nil {
             matched = index
         }
         guard let matched else { return nil }

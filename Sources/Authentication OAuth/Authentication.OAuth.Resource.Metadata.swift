@@ -23,15 +23,17 @@
         public static let wellKnownPath = "/.well-known/oauth-protected-resource"
 
         public var json: String {
-            var fields: [String] = [
-                "\"resource\":\(jsonString(resource))",
-                "\"authorization_servers\":\(jsonStringArray(servers))",
-                "\"bearer_methods_supported\":\(jsonStringArray(supported.bearers))",
-            ]
+            var json = Authentication.OAuth.JSON(
+                capacity: 96 + resource.utf8.count + Authentication.OAuth.JSON.size(servers)
+                    + Authentication.OAuth.JSON.size(supported.bearers) + Authentication.OAuth.JSON.size(supported.scopes)
+            )
+            json.string("resource", resource)
+            json.strings("authorization_servers", servers)
+            json.strings("bearer_methods_supported", supported.bearers)
             if !supported.scopes.isEmpty {
-                fields.append("\"scopes_supported\":\(jsonStringArray(supported.scopes))")
+                json.strings("scopes_supported", supported.scopes)
             }
-            return "{\(fields.joined(separator: ","))}"
+            return json.closed()
         }
     }
 #endif

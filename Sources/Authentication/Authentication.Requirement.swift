@@ -35,10 +35,15 @@ extension Authentication.Requirement {
         _ first: Authentication.Factor,
         holding held: Set<Authentication.Factor>,
         passkey policy: Authentication.Passkey.Policy,
-        trusting trusted: Set<Authentication.Factor> = [.passkey]
+        trusting trusted: Set<Authentication.Factor> = Authentication.Requirement.trusted
     ) -> Self {
         if policy == .required && held.contains(.passkey) { return .passkey }
         if trusted.contains(first) { return .oneFactor }
         return held.contains(where: \.isSecond) ? .secondFactor : .oneFactor
     }
+}
+
+extension Authentication.Requirement {
+
+    @usableFromInline static let trusted: Set<Authentication.Factor> = [.passkey]
 }
