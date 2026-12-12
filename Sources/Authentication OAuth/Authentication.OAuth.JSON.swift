@@ -11,9 +11,8 @@
             var text: String
 
             init(capacity: Int) {
-                text = ""
+                text = "{"
                 text.reserveCapacity(capacity)
-                text += "{"
             }
         }
     }
